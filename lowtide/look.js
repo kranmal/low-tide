@@ -70,6 +70,8 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uR.y*uD-gl_FragCoord.y)/uD;vec2 uv=gl_Fra
  if(uL==1){float st=h1(floor(p*.9)+floor(t*3.));c+=vec3(.1,.9,1.)*(fo*.25+ring*1.1+step(.996,st)*.45*(.3+ring*4.));}
  o=vec4(mix(dry,c,clamp(.5-d*.9,0.,1.))*sh,1);}`;
 
+const COPY = `#version 300 es
+precision highp float;uniform sampler2D uS;uniform vec2 uR;out vec4 o;void main(){o=texture(uS,gl_FragCoord.xy/uR);}`;
 const VQ = `#version 300 es
 in vec2 a;uniform vec2 uR,uC,uZ;uniform float uA,uM;out vec2 l;void main(){vec2 q=(a-.5)*(uZ+uM*2.);l=q;float s=sin(uA),c=cos(uA);vec2 p=uC+vec2(q.x*c-q.y*s,q.x*s+q.y*c);gl_Position=vec4(p.x/uR.x*2.-1.,1.-p.y/uR.y*2.,0,1);}`;
 const CARD = COMMON + `uniform sampler2D uS;uniform vec2 uZ,uV;uniform float uUp,uRing,uT,uSh,uBr;uniform int uL;uniform vec3 uAc;in vec2 l;out vec4 o;
@@ -122,11 +124,18 @@ function face(x, look, c, r) {
 class Look {
   constructor(cv) {
     const gl = this.gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2'); this.cv = cv; this.name = null; this.dirty = true;
-    const mk = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.bindAttribLocation(p, 0, 'a'); gl.bindAttribLocation(p, 1, 'b'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
-    this.P = { ground: mk(FULL, GROUND), copy: mk(FULL, `#version 300 es\nprecision highp float;uniform sampler2D uS;uniform vec2 uR;out vec4 o;void main(){o=texture(uS,gl_FragCoord.xy/uR);}`), water: mk(FULL, WATER), card: mk(VQ, CARD), buoy: mk(VQ, BUOY), drop: mk(DROPV, DROPF) };
+    this.build('harbour');
     this.quad = gl.createVertexArray(); gl.bindVertexArray(this.quad); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.dva = gl.createVertexArray(); gl.bindVertexArray(this.dva); this.db = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.db); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); }
     this.ground = this.target(); this.scene = this.target(); this.atlas = {}; gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  // Compiled for one look only, leaving out what the others need, and all started before any is waited for, so they can be compiled side by side.
+  build(name) {
+    const gl = this.gl, id = Object.keys(LOOKS).indexOf(name), P = {}; this.id = id;
+    for (const [n, v, f] of [['ground', FULL, GROUND], ['copy', FULL, COPY], ['water', FULL, WATER], ['card', VQ, CARD], ['buoy', VQ, BUOY], ['drop', DROPV, DROPF]]) { const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f.replace('uniform int uL;', `const int uL=${id};`)]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.bindAttribLocation(p, 0, 'a'); gl.bindAttribLocation(p, 1, 'b'); P[n] = { p, sh, u: {} }; }
+    for (const n in P) gl.linkProgram(P[n].p);
+    for (const { p, sh, u } of Object.values(P)) { if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(sh.map(h => gl.getShaderInfoLog(h)).join('') || gl.getProgramInfoLog(p)); for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } }
+    this.P = P; 
   }
   target() { const gl = this.gl, t = gl.createTexture(), f = gl.createFramebuffer(); return { t, f }; }
   fit(o) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, o.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.cv.width, this.cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindFramebuffer(gl.FRAMEBUFFER, o.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, o.t, 0); }
@@ -136,7 +145,7 @@ class Look {
     if (this.atlas[name]) return; const gl = this.gl, c = document.createElement('canvas'); c.width = CW * 8; c.height = CH * 7; const x = c.getContext('2d'); for (let i = 0; i < 53; i++) { x.save(); x.translate(i % 8 * CW, (i / 8 | 0) * CH); face(x, name, i, rand(i * 77 + 5)); x.restore(); }
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 2); this.atlas[name] = t; c.width = 0;
   }
-  async set(name) { await this.cards(name); this.name = name; this.id = Object.keys(LOOKS).indexOf(name); this.dirty = true; }
+  async set(name) { await this.cards(name); if (Object.keys(LOOKS)[this.id] !== name) this.build(name); this.name = name; this.dirty = true; }
   size(w, h, B) { const d = Math.min(root.devicePixelRatio || 1, 2) * (this.q || 1), W = Math.round(w * d), H = Math.round(h * d); this.d = d; this.w = w; this.h = h; this.B = B; if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; } this.fit(this.ground); this.fit(this.scene); this.dirty = true; }
   use(n, v) { const gl = this.gl, { p, u } = this.P[n]; gl.useProgram(p); for (const k in v) { const l = u[k]; if (!l) continue; const q = v[k]; if (k === 'uL') gl.uniform1i(l, q); else if (typeof q === 'number') gl.uniform1f(l, q); else if (k === 'uH' || k === 'uW') gl.uniform1fv(l, q); else if (k === 'uRip') gl.uniform4fv(l, q); else gl['uniform' + q.length + 'fv'](l, q); } return u; }
   card(c) { const f = Math.max(.03, Math.abs(Math.cos(c.flip * Math.PI))), i = c.flip > .5 ? 52 : c.id; this.use('card', { uC: [c.x, c.y], uZ: [c.w * f, c.h], uA: c.rot, uM: 14 + c.up * 1.6, uV: [i % 8, i / 8 | 0], uUp: c.up, uRing: c.flip < .5 ? c.ring || 0 : 0, uSh: 1, uBr: 1 }); this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4); }
