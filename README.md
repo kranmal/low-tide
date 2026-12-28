@@ -77,4 +77,6 @@ node lowtide_test\deals.js 300 lowtide_test\levels.json 5000     # computer play
 
 ## Licence
 
-No licence has been chosen yet, so all rights are reserved for now.
+[PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share this for any noncommercial purpose. If you pass it on, include the licence and the notice in [NOTICE](NOTICE). Commercial use is not covered.
+
+The licence covers what is in this repository. The fonts are not included and have their own licence.
