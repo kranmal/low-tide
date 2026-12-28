@@ -1,0 +1,5 @@
+lowtide_test/phone/
+*.apk
+*.keystore
+*.jks
+*.woff2
