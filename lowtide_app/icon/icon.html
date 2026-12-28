@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=block">
+<style>html,body{margin:0;background:transparent}canvas,svg{display:block;width:432px;height:432px}</style><body>
+<script src="../../lowtide/look.js"></script><script>
+// The app icon, drawn by the game itself. #mono draws the one-colour version for themed home screens.
+if (location.hash === '#mono') document.body.innerHTML = `<svg viewBox="0 0 432 432"><defs><clipPath id="c"><path transform="translate(0 -22)" d="M84 274c22-16 44-16 66 0s44 16 66 0 44-16 66 0 44 16 66 0V0H84z"/></clipPath><mask id="m"><rect width="432" height="432" fill="#fff"/><path transform="rotate(-7 216 206) translate(176 122) scale(4)" d="M10 1C7 6 1 8 1 13a4.300 4.300 0 0 0 7.500 2.800L7 20h6l-1.500-4.200A4.300 4.300 0 0 0 19 13C19 8 13 6 10 1z" fill="#000"/></mask></defs><g clip-path="url(#c)"><g mask="url(#m)"><rect x="146" y="98" width="140" height="210" rx="16" transform="rotate(-7 216 206)" fill="#fff"/></g></g><path d="M84 274c22-16 44-16 66 0s44 16 66 0 44-16 66 0 44 16 66 0" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path transform="translate(33 32) scale(.847 1)" d="M84 274c22-16 44-16 66 0s44 16 66 0 44-16 66 0 44 16 66 0" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>`;
+else { const cv = document.body.appendChild(document.createElement('canvas')), L = new Look(cv);
+  L.size(432, 432, [-24, 80, 470]); L.set('harbour').then(() => { const low = 226, h = new Float32Array(7).fill(low), wet = new Float32Array(7);
+    const draw = () => { L.frame({ t: 4.2, base: low, h, wet, rip: new Float32Array(32), drops: [], buoy: null, top: [], low: [{ id: 39, x: 222, y: 208, w: 160, h: 224, rot: .1, up: 0, flip: 0 }, { id: 0, x: 206, y: 212, w: 160, h: 224, rot: -.09, up: 3, flip: 0 }] });
+      const gl = L.gl; gl.bindVertexArray(L.quad); L.use('buoy', { uR: [432, 432], uC: [284, 250], uZ: [62, 62], uA: .28, uM: 26, uT: 4.2, uL: 2 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); requestAnimationFrame(draw); }; draw(); }); }
+</script>
