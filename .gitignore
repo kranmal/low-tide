@@ -3,3 +3,7 @@ lowtide_test/phone/
 *.keystore
 *.jks
 *.woff2
+
+lowtide_ios/build/
+lowtide_ios/team.xcconfig
+xcuserdata/

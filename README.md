@@ -1,6 +1,6 @@
 # Low Tide
 
-A one-screen solitaire with a tide, for Android and the browser. Clear seven columns of cards by playing one higher or one lower, while the water rises and locks the columns you leave too long.
+A one-screen solitaire with a tide, for Android, iPhone and the browser. Clear seven columns of cards by playing one higher or one lower, while the water rises and locks the columns you leave too long.
 
 ![The game's icon: an ace half under water](lowtide_app/res/mipmap-xxxhdpi/back.png)
 
@@ -31,6 +31,7 @@ The full rules, and how they were tested, are in [lowtide/RULES.md](lowtide/RULE
 |---|---|
 | `lowtide/` | The game. `rules.js` holds the rules with no page code; `look.js` draws; `sound.js` makes the sound; `game.js` joins them |
 | `lowtide_app/` | The Android app: a small Java shell that shows the same files |
+| `lowtide_ios/` | The iPhone app: a small Swift shell that shows the same files |
 | `lowtide_test/` | Computer players, rule checks and phone checks |
 
 ## Playing in a browser
@@ -52,6 +53,16 @@ It also needs the usual debug keystore at `%USERPROFILE%\.android\debug.keystore
 ```
 
 The script empties `%USERPROFILE%\lt-build` on every build. The app is signed with your local debug key, so it is for your own phone and not for a store.
+
+### iPhone
+
+You need a Mac with Xcode 16 or newer, and an iPhone with iOS 17 or newer. Put your Apple team in `lowtide_ios/team.xcconfig`, which git ignores:
+
+```
+DEVELOPMENT_TEAM = ABCDE12345
+```
+
+Then open `lowtide_ios/LowTide.xcodeproj`, pick your phone and press Run. The build copies the game from `lowtide/`, so there is nothing to keep in step. It uses the same optional [fonts](lowtide_app/fonts/README.md), and without them the iPhone's own condensed ones.
 
 ## Tests
 
